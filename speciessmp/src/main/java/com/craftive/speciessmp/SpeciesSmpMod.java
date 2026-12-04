@@ -5,6 +5,7 @@ package com.craftive.speciessmp;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -103,6 +104,9 @@ public class SpeciesSmpMod implements ModInitializer {
 
     private static int passiveTimer = 0;
 
+    /** The running server (player.getServer() no longer exists in 1.21.11). */
+    private static MinecraftServer serverRef;
+
     // ------------------------------------------------------------------------------------
     // Bootstrap
     // ------------------------------------------------------------------------------------
@@ -110,6 +114,9 @@ public class SpeciesSmpMod implements ModInitializer {
     @Override
     public void onInitialize() {
         registerSpecies();
+
+        ServerLifecycleEvents.SERVER_STARTING.register(s -> serverRef = s);
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> serverRef = null);
 
         // ---------------- Feature 1: persistence ----------------
         DataStore.load();
@@ -471,7 +478,7 @@ public class SpeciesSmpMod implements ModInitializer {
         }
         for (UUID id : start) {
             PENDING.remove(id);
-            ServerPlayerEntity player = server.getPlayerManager().getPlayer(id.toString());
+            ServerPlayerEntity player = server.getPlayerManager().getPlayer(id);
             if (player == null) {
                 continue;
             }
@@ -511,7 +518,7 @@ public class SpeciesSmpMod implements ModInitializer {
 
     /** Resolves the ServerWorld the player is currently in (avoids renamed world accessors). */
     static ServerWorld worldOf(ServerPlayerEntity player) {
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = serverRef;
         if (server == null) {
             return null;
         }
