@@ -16,8 +16,10 @@ jobs:
         with:
           gradle-version: 9.2.1
       - name: Build
+        working-directory: speciessmp
         run: gradle build --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
           name: speciessmp-jar
-          path: build/libs/speciessmp-1.0.0.jar
+          path: speciessmp/build/libs/speciessmp-1.0.0.jar
